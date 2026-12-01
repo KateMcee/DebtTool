@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Budgeting & Debt 101</title>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#10131a;--card:#1a1f2b;--line:#3a4358;--tx:#f0f2f7;--mut:#b4bccd;--acc:#8ccbff;--ok:#7ee8a8;--bad:#ffb08a;--inp:#0c0f15}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:#10131a}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.7rem;margin:.2em 0}h2{font-size:1.25rem;margin:0 0 .6em}
+p.lead,.note{color:var(--mut);font-size:.95rem;margin:.3em 0}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:18px 0}
+label{display:block;font-weight:600;margin-bottom:4px}
+input,select,button{font:inherit;color:var(--tx);background:var(--inp);border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+input{width:100%}input[readonly]{background:transparent;border-style:dashed;color:var(--mut)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;background:#27304a;font-weight:600}button:hover{background:#34406123;border-color:var(--acc)}
+button.pri{background:var(--acc);color:#0a1220;border-color:var(--acc)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:160px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px}th,td{padding:6px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-size:.85rem;font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.eb{min-width:0}.budget{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 18px}
+.item{display:flex;gap:8px;align-items:center}.item span{flex:1}.item input{width:130px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--inp)}
+.stat b{display:block;font-size:1.4rem}.stat small{color:var(--mut)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}a{color:var(--acc)}footer h2{font-size:1.05rem;margin:16px 0 4px}footer ul{color:var(--mut);font-size:.95rem;padding-left:20px;margin:6px 0}footer li{margin:8px 0}
+.msg{border-left:4px solid var(--bad);padding:8px 12px;margin:10px 0;background:var(--inp);border-radius:6px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--acc);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Budgeting & Debt 101</h1>
+<p class="lead">Enter your numbers, see what’s left each month, then build a plan to pay down debt. Private: your entries are saved only in this browser, so you can come back and edit anytime. This page doesn’t send them to a server.</p>
+
+<section aria-labelledby="h1">
+<h2 id="h1">1. Your budget</h2>
+<div class="row">
+<div><label for="pay">Paycheck amount (after taxes)</label><input id="pay" type="number" min="0" step="any" inputmode="decimal"></div>
+<div><label for="freq">How often are you paid?</label><select id="freq"><option value="26">Every two weeks</option><option value="52">Weekly</option><option value="24">Twice a month</option><option value="12">Monthly</option></select></div>
+</div>
+<p class="note">Monthly amounts below. Retirement: leave blank if it’s taken from your paycheck automatically and you add nothing extra.</p>
+<div class="budget" id="items"></div>
+<div class="row" style="margin-top:12px"><div><label for="newn">Add your own cost</label><input id="newn" placeholder="e.g. Pet care"></div><div style="flex:0"><button id="addi">Add</button></div></div>
+<div class="stats" aria-live="polite" id="bstats"></div>
+</section>
+
+<section aria-labelledby="h2">
+<h2 id="h2">2. Your debts</h2>
+<details><summary>Interest 101</summary><p class="note">APR (annual percentage rate) is the yearly rate lenders use to calculate the interest on your debt. Many credit card companies work it out daily: they divide the APR by 365 (some use 360) and apply it to your average daily balance. That interest is added to what you owe, so tomorrow’s interest is charged on a slightly larger balance. This is compounding, and the more often it happens, the more the debt costs you. This model simplifies things by adding interest once a month and ignoring new purchases and fees, so these results may not perfectly match your account information, interest or fee applications. Your card or loan agreement will have details on how they exactly calculate and apply interest &amp; fees. Use the model to see which debts likely cost you the most, so you can focus there first. A minimum payment is the smallest amount your lender requires, not a plan to get out of debt, and paying only the minimum can keep you in debt for years.</p></details>
+<div class="scroll"><table>
+<thead><tr><th>Name</th><th>APR %</th><th>Current debt ($)</th><th>Interest / month</th><th>Min payment ($)</th><th>Extra payment ($)</th><th>After 1 month</th><th>After 1 year</th><th><span class="sr" style="position:absolute;left:-9999px">Remove</span></th></tr></thead>
+<tbody id="debts"></tbody><tfoot id="dfoot"></tfoot></table></div>
+<div class="row" style="margin-top:12px"><div style="flex:0"><button id="addd">+ Add debt</button></div></div>
+</section>
+
+<section aria-labelledby="h3">
+<h2 id="h3">3. Your payoff plan</h2>
+<div class="row">
+<div><label for="strat">Choose a payoff plan (where extra money goes first)</label><select id="strat"><option value="sv">1. Split: progress on all debts, weighted to the costliest</option><option value="sn">2. Smallest balance first (quick wins)</option><option value="av">3. Simple: highest APR alone, one debt at a time</option></select></div>
+<div style="flex:0"><button id="dist" class="pri">Put my leftover money to work</button></div>
+</div>
+<div id="msgs" aria-live="polite"></div>
+<div class="stats" id="pstats" aria-live="polite"></div>
+<div class="scroll" style="margin-top:12px"><table style="min-width:520px"><thead><tr><th>Payoff order</th><th>Debt-free in</th><th>Interest paid</th></tr></thead><tbody id="plan"></tbody></table></div>
+</section>
+<footer>
+<h2>Disclaimers</h2>
+<p class="note">This tool is for education only. It isn’t financial, legal, or tax advice, and using it doesn’t create an advisor relationship. Results are estimates based on the numbers you enter and simplified assumptions, not guarantees. Confirm payoff amounts, due dates, and fees with your lender or servicer. The tool is provided “as is,” without warranties, and its creator isn’t responsible for decisions made using it.</p>
+<h2>Where to get help</h2>
+<p class="note">If you’re behind on payments or feeling overwhelmed, free or low-cost nonprofit help is available. Be cautious of any company that promises to “settle” or erase your debt, or that asks for fees before doing any work.</p>
+<ul>
+<li>For free budget and debt counseling in NYC: <a href="https://nyc.gov/talkmoney" target="_blank" rel="noopener">NYC Financial Empowerment Centers</a></li>
+<li>For information on licensed budget planning and debt consolidation services in New York: <a href="https://www.dfs.ny.gov/consumers/banking_money/using_a_licensed_budget_planner" target="_blank" rel="noopener">NY State Department of Financial Services</a></li>
+<li>For tips on handling debt and spotting scams: <a href="https://ag.ny.gov/publications/managing-debt-overload" target="_blank" rel="noopener">NY Attorney General</a></li>
+<li>To compare your options and make your own decision: <a href="https://www.consumerfinance.gov/askcfpb/1451/what-credit-counseling.html" target="_blank" rel="noopener">Consumer Financial Protection Bureau (CFPB)</a></li>
+</ul>
+</footer>
+</main>
+<script>
+const K='budgetDebt101';
+const def={pay:'',freq:26,items:[['Rent',''],['Utilities',''],['Internet & Phone',''],['Food',''],['Transportation',''],['Insurance',''],['Health (gym, Rx)',''],['Laundry & Household',''],['Savings',''],['Retirement',''],['Entertainment',''],['Misc','']],
+debts:[['',0,0,0,0]],strat:'sv'};
+let S;
+try{S=JSON.parse(localStorage.getItem(K))||def}catch(e){S=def}
+const $=i=>document.getElementById(i),n=v=>parseFloat(v)||0;
+const $$=v=>'$'+n(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+const minsTotal=()=>S.debts.reduce((a,d)=>a+n(d[3]),0);
+function mInc(){return n(S.pay)*n(S.freq)/12}
+function buildItems(){
+$('items').innerHTML=S.items.map((it,i)=>`<div class="item"><span><label for="i${i}" style="margin:0;font-weight:500">${esc(it[0])}</label></span><input id="i${i}" type="number" min="0" step="any" inputmode="decimal" value="${it[1]}" data-i="${i}"></div>`).join('')+
+`<div class="item"><span><label for="dm" style="margin:0;font-weight:500">Debt minimums (from section 2)</label></span><input id="dm" readonly value="${minsTotal().toFixed(2)}"></div>`}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function calcBudget(){
+const exp=S.items.reduce((a,x)=>a+n(x[1]),0)+minsTotal(),left=mInc()-exp;S.left=left;
+$('dm').value=minsTotal().toFixed(2);
+$('bstats').innerHTML=`<div class="stat"><small>Monthly income</small><b>${$$(mInc())}</b></div><div class="stat"><small>Monthly spending</small><b>${$$(exp)}</b></div><div class="stat"><small>Left over for extra debt payments</small><b class="${left<0?'bad':'ok'}">${$$(left)}</b></div>`+(left<0?`<div class="msg" style="grid-column:1/-1">Your spending is above your income by ${$$(-left)}. Look for costs to trim before adding extra debt payments.</div>`:'')}
+function buildDebts(){
+$('debts').innerHTML=S.debts.map((d,i)=>`<tr data-r="${i}"><td><input aria-label="Debt name" value="${esc(d[0])}" data-f="0" placeholder="e.g. Credit card"></td>
+<td><input aria-label="APR percent" type="number" min="0" step="any" inputmode="decimal" value="${d[1]||''}" data-f="1"></td>
+<td><input aria-label="Current debt" type="number" min="0" step="any" inputmode="decimal" value="${d[2]||''}" data-f="2"></td>
+<td class="n" data-c="mi"></td>
+<td><input aria-label="Minimum payment" type="number" min="0" step="any" inputmode="decimal" value="${d[3]||''}" data-f="3"></td>
+<td><input aria-label="Extra payment" type="number" min="0" step="any" inputmode="decimal" value="${d[4]||''}" data-f="4"></td>
+<td class="n" data-c="r1"></td><td class="n" data-c="r12"></td>
+<td><button data-del="${i}" aria-label="Remove debt ${i+1}">✕</button></td></tr>`).join('');calcDebts()}
+function fv(r,nper,pmt,pv){return r===0?pv-pmt*nper:pv*Math.pow(1+r,nper)-pmt*(Math.pow(1+r,nper)-1)/r}
+function calcDebts(){
+let t=[0,0,0,0,0,0,0];
+S.debts.forEach((d,i)=>{const apr=n(d[1])/100,bal=n(d[2]),mn=n(d[3]),ex=n(d[4]);
+const mi=bal*apr/365*30,r1=Math.max(0,bal+mi-mn-ex),r12=Math.max(0,fv(apr/12,12,mn+ex,bal));
+const tr=document.querySelector(`tr[data-r="${i}"]`);tr.querySelector('[data-c=mi]').textContent=$$(mi);tr.querySelector('[data-c=r1]').textContent=$$(r1);tr.querySelector('[data-c=r12]').textContent=$$(r12);
+[bal,mi,mn,ex,r1,r12].forEach((v,k)=>t[k]+=v)});
+$('dfoot').innerHTML=`<tr><th>Totals</th><th></th><td class="n"><b>${$$(t[0])}</b></td><td class="n"><b>${$$(t[1])}</b></td><td class="n"><b>${$$(t[2])}</b></td><td class="n"><b>${$$(t[3])}</b></td><td class="n"><b>${$$(t[4])}</b></td><td class="n"><b>${$$(t[5])}</b></td><td></td></tr>`;
+S.extra=t[3];calcBudget();plan()}
+function order(ds){return ds.map((d,i)=>({i,apr:n(d[1]),bal:n(d[2]),mi:n(d[1])*n(d[2])})).sort((a,b)=>S.strat==='sn'?a.bal-b.bal||b.apr-a.apr:S.strat==='av'?b.apr-a.apr||a.bal-b.bal:b.apr-a.apr||b.mi-a.mi).map(x=>x.i)}
+function sim(ex){
+const ds=S.debts,b=ds.map(d=>n(d[2])),mn=ds.map(d=>n(d[3])),ap=ds.map(d=>n(d[1])/100/12),
+done=ds.map(()=>null),int=ds.map(()=>0),ord=order(ds),pool=mn.reduce((a,x)=>a+x,0)+ex;let m=0;
+while(b.some((x,i)=>x>0.005)&&m<600){m++;let avail=pool;
+b.forEach((x,i)=>{if(x>0){const it=x*ap[i];int[i]+=it;b[i]+=it}});
+b.forEach((x,i)=>{if(x>0){const p=Math.min(x,mn[i],avail);b[i]-=p;avail-=p}});
+if(S.strat==='sv'){let g=0;while(avail>0.005&&g++<20){const act=ord.filter(i=>b[i]>0.005);if(!act.length)break;const w=act.map(i=>ap[i]*ap[i]),ws=w.reduce((a,x)=>a+x,0);let used=0;act.forEach((i,k)=>{const p=Math.min(b[i],ws>0?avail*w[k]/ws:avail/act.length);b[i]-=p;used+=p});avail-=used;if(used<0.005)break}}else{for(const i of ord){if(b[i]>0&&avail>0){const p=Math.min(b[i],avail);b[i]-=p;avail-=p}}}
+b.forEach((x,i)=>{if(x<=0.005&&done[i]===null&&n(ds[i][2])>0)done[i]=m})}
+return{m,done,int,stuck:b.some(x=>x>0.005),ord}}
+const fmtM=m=>m==null?'Not within 50 years':(m>=12?Math.floor(m/12)+' yr ':'')+(m%12?m%12+' mo':m>=12?'':'0 mo');
+function plan(){
+const debts=S.debts.filter(d=>n(d[2])>0);
+if(!debts.length){$('pstats').innerHTML='';$('plan').innerHTML='<tr><td colspan="3">Add a debt with a balance to see your plan.</td></tr>';$('msgs').innerHTML='';return}
+const a=sim(S.extra||0),b=sim(0),ti=a.int.reduce((x,y)=>x+y,0),tb=b.int.reduce((x,y)=>x+y,0);
+let msg='';
+if(S.extra>Math.max(0,S.left||0)+0.005)msg+=`<div class="msg">Your extra payments (${$$(S.extra)}) are more than your monthly leftover (${$$(Math.max(0,S.left||0))}). Check the numbers or trim spending.</div>`;
+if(a.stuck)msg+=`<div class="msg">At these payments, at least one debt is never paid off. Its monthly interest is higher than what you pay. Add to the Extra column for that debt.</div>`;
+$('msgs').innerHTML=msg;
+$('pstats').innerHTML=`<div class="stat"><small>Debt-free in</small><b class="${a.stuck?'bad':'ok'}">${a.stuck?'Not yet':fmtM(a.m)}</b></div><div class="stat"><small>Total interest with your plan</small><b>${$$(ti)}</b></div><div class="stat"><small>Interest if you pay minimums only</small><b>${b.stuck?'Never paid off':$$(tb)}</b></div>`+(!a.stuck&&!b.stuck?`<div class="stat"><small>Interest saved by your plan</small><b class="ok">${$$(tb-ti)}</b></div>`:'');
+$('plan').innerHTML=a.ord.filter(i=>n(S.debts[i][2])>0).map((i,k)=>`<tr><td>${k+1}. ${esc(S.debts[i][0]||'Debt '+(i+1))}</td><td>${fmtM(a.done[i])}</td><td>${$$(a.int[i])}</td></tr>`).join('')}
+document.addEventListener('input',e=>{const t=e.target;
+if(t.id==='pay'){S.pay=t.value}else if(t.id==='freq'){S.freq=t.value}else if(t.id==='strat'){S.strat=t.value}
+else if(t.dataset.i!==undefined){S.items[t.dataset.i][1]=t.value}
+else if(t.dataset.f!==undefined){const r=t.closest('tr').dataset.r;S.debts[r][t.dataset.f]=t.dataset.f==='0'?t.value:t.value}
+else return;
+save();(t.dataset.f!==undefined||t.id==='strat')?calcDebts():calcBudget();if(t.dataset.i!==undefined||t.id==='pay'||t.id==='freq')plan()});
+document.addEventListener('click',e=>{const t=e.target;
+if(t.id==='addi'){const v=$('newn').value.trim();if(v){S.items.push([v,'']);$('newn').value='';save();buildItems();calcDebts()}}
+if(t.id==='addd'){S.debts.push(['',0,0,0,0]);save();buildDebts();buildItems()}
+if(t.dataset.del!==undefined){S.debts.splice(t.dataset.del,1);if(!S.debts.length)S.debts.push(['',0,0,0,0]);save();buildDebts();buildItems()}
+if(t.id==='dist'){S.debts.forEach(d=>d[4]=0);let left=Math.max(0,S.left||0);
+if(S.strat==='sv'){const ix=S.debts.map((d,i)=>i).filter(i=>n(S.debts[i][2])>0);for(let g=0;g<10&&left>0.005&&ix.length;g++){const w=ix.map(i=>n(S.debts[i][1])**2),ws=w.reduce((a,x)=>a+x,0);let used=0;ix.forEach((i,k)=>{const sh=Math.min(n(S.debts[i][2])-n(S.debts[i][4]),ws>0?left*w[k]/ws:left/ix.length);S.debts[i][4]=Math.floor(n(S.debts[i][4])+sh+1e-9);used+=sh});left-=used;if(used<0.005)break}}else{for(const i of order(S.debts)){if(left<=0)break;const room=n(S.debts[i][2])>0?left:0;S.debts[i][4]=Math.floor(room+1e-9);left-=room;break}}
+save();buildDebts()}});
+$('pay').value=S.pay;$('freq').value=S.freq;$('strat').value=S.strat;
+buildItems();buildDebts();
+</script>
+</body>
+</html>
